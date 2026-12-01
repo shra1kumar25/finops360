@@ -1,0 +1,41 @@
+
+services:
+  db:
+    image: postgres:18
+    container_name: finops360-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: finops_user
+      POSTGRES_PASSWORD: finops123
+      POSTGRES_DB: finops360_db
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finops_user -d finops360_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - finops-network
+
+  backend:
+    build: .
+    container_name: finops360-backend
+    restart: unless-stopped
+    ports:
+      - "8015:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://finops_user:finops123@db:5432/finops360_db
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - finops-network
+
+volumes:
+  postgres_data:
+
+networks:
+  finops-network:
+    driver: bridge
+
